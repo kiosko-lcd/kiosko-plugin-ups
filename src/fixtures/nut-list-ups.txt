@@ -1,0 +1,3 @@
+BEGIN LIST UPS
+UPS dummy "Test UPS in a container"
+END LIST UPS
