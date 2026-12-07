@@ -1,0 +1,36 @@
+kiosko-plugin-ups
+Copyright (c) 2026 Loksly. MIT licence (see LICENSE).
+
+Nothing bundled
+---------------
+dist/index.js carries no other library. The plugin talks to Network UPS
+Tools' upsd and to apcupsd over their own network protocols, written here
+from their public documentation:
+
+- NUT network protocol:
+  https://networkupstools.org/docs/developer-guide.chunked/net-protocol.html
+- apcupsd's network information server (what `apcaccess` reads):
+  http://www.apcupsd.org/manual/manual.html
+
+Neither NUT (GPL 2.0 or later) nor apcupsd (GPL 2.0) is part of the plugin:
+you run them yourself, as you would without Kiosko.
+
+Recorded answers
+----------------
+src/fixtures holds real answers, recorded on 7 December 2026, to test the
+readers with what the servers really send:
+
+- nut-*.txt: the answers of upsd 2.8.0 (Debian's nut-server) to `LIST UPS`
+  and `LIST VAR`, serving NUT's dummy-ups driver fed with made-up states (on
+  mains, on battery, battery low, battery to replace), and its `ERR` answers
+  for an unknown UPS and for a driver that is not running.
+- apcupsd-*.bin: the raw records of apcupsd 3.14.14 (Debian) answering
+  `status`, as a net slave of a made-up master (on mains, on battery,
+  shutting down) and with no UPS to talk to (COMMLOST). The name of the
+  computer they were recorded on is replaced by `ups-test1`.
+
+No real UPS, home or network is in them. The UPS models named in the tests,
+the pictures in docs/ and the gallery's sample (Eaton 5E 1100i, APC Back-UPS
+XS 950U) are there to look real; the plugin is not associated with Eaton or
+with APC by Schneider Electric. Eaton, APC and Back-UPS are trademarks of
+their owners.

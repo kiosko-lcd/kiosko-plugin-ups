@@ -1,0 +1,406 @@
+{
+  "manifest": 1,
+  "id": "ups",
+  "package": "kiosko-plugin-ups",
+  "name": {
+    "en": "UPS",
+    "es": "SAI",
+    "de": "USV",
+    "zh-Hans": "UPS 不间断电源",
+    "zh-Hant": "UPS 不斷電系統"
+  },
+  "version": "0.1.0",
+  "description": {
+    "en": "Your UPS on the panel, from NUT or apcupsd: on mains or on battery, charge, time left and load, and an alert over every screen when the power goes, when the battery runs low and when it is back.",
+    "es": "Tu SAI en el panel, desde NUT o apcupsd: con red o con batería, carga, autonomía y consumo, y un aviso en todas las pantallas cuando se va la luz, cuando se acaba la batería y cuando vuelve.",
+    "de": "Deine USV auf dem Panel, über NUT oder apcupsd: Netz- oder Batteriebetrieb, Ladung, Restlaufzeit und Last, und eine Meldung auf allen Bildschirmen, wenn der Strom ausfällt, der Akku zur Neige geht und wenn er zurück ist.",
+    "zh-Hans": "在面板上显示 UPS，数据来自 NUT 或 apcupsd：市电或电池供电、电量、剩余时间和负载；停电、电量将尽和恢复供电时在所有屏幕上发出提醒。",
+    "zh-Hant": "在面板上顯示 UPS，資料來自 NUT 或 apcupsd：市電或電池供電、電量、剩餘時間和負載；停電、電量將盡和恢復供電時在所有螢幕上發出提醒。"
+  },
+  "author": "Loksly",
+  "license": "MIT",
+  "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-ups#readme",
+  "repository": "https://github.com/kiosko-lcd/kiosko-plugin-ups",
+  "icon": "battery-charging",
+  "sdk": "^0.2.0",
+  "platforms": [
+    "linux",
+    "darwin",
+    "win32"
+  ],
+  "languages": [
+    "en",
+    "es",
+    "de",
+    "zh-Hant",
+    "zh-Hans"
+  ],
+  "categories": [
+    "system"
+  ],
+  "tags": [
+    "ups",
+    "sai",
+    "power",
+    "battery",
+    "nut",
+    "apcupsd",
+    "homelab",
+    "watts",
+    "load"
+  ],
+  "permissions": {
+    "network": [
+      "user"
+    ]
+  },
+  "riskyOptions": [
+    {
+      "path": "ups/state: host",
+      "risk": [
+        "network"
+      ],
+      "secret": false
+    }
+  ],
+  "requires": [],
+  "capabilities": [
+    "alerts"
+  ],
+  "kiosko": "0.2.7",
+  "optional": [],
+  "widgets": [
+    {
+      "type": "ups/status",
+      "name": {
+        "en": "UPS",
+        "es": "SAI",
+        "de": "USV",
+        "zh-Hans": "UPS",
+        "zh-Hant": "UPS"
+      },
+      "description": {
+        "en": "Your UPS at a glance: on mains, its battery and how long it would last; when the power goes, the time left, big, and since when. Says when the battery is low or should be replaced, an overload, or no contact. From NUT or apcupsd.",
+        "es": "Tu SAI de un vistazo: con red, su batería y cuánto aguantaría; cuando se va la luz, el tiempo que queda, en grande, y desde cuándo. Avisa de batería baja o que cambiar, sobrecarga o sin contacto. Desde NUT o apcupsd.",
+        "de": "Deine USV auf einen Blick: am Netz ihr Akku und wie lange er reichen würde; fällt der Strom aus, die Restzeit groß und seit wann. Zeigt schwachen oder zu tauschenden Akku, Überlast oder fehlende Verbindung. Über NUT oder apcupsd.",
+        "zh-Hans": "UPS 一目了然：市电供电时显示电池电量及可支撑时间；停电时以大字显示剩余时间及停电开始时间。电量低、需更换电池、过载或无法联系时也会显示。数据来自 NUT 或 apcupsd。",
+        "zh-Hant": "UPS 一目了然：市電供電時顯示電池電量及可支撐時間；停電時以大字顯示剩餘時間及停電開始時間。電量低、需更換電池、過載或無法聯絡時也會顯示。資料來自 NUT 或 apcupsd。"
+      },
+      "icon": "battery-charging",
+      "category": "system",
+      "tags": [
+        "ups",
+        "sai",
+        "power",
+        "battery",
+        "nut",
+        "apcupsd",
+        "homelab"
+      ],
+      "size": {
+        "min": {
+          "w": 160,
+          "h": 90
+        },
+        "preferred": {
+          "w": 320,
+          "h": 200
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "ups/state"
+      ],
+      "options": {
+        "default": {
+          "label": "",
+          "onlyWhenTroubled": false
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "label": {
+            "title": "Name",
+            "description": "Empty: the UPS’s model.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Name",
+                "es": "Nombre",
+                "de": "Name",
+                "zh-Hans": "名称",
+                "zh-Hant": "名稱"
+              },
+              "help": {
+                "en": "Empty: the UPS’s model.",
+                "es": "Vacío: el modelo del SAI.",
+                "de": "Leer: das Modell der USV.",
+                "zh-Hans": "留空：UPS 的型号。",
+                "zh-Hant": "留空：UPS 的型號。"
+              }
+            },
+            "type": "string",
+            "maxLength": 40
+          },
+          "onlyWhenTroubled": {
+            "title": "Only when something is wrong",
+            "description": "On battery, battery low or to replace, overload, no contact. The alerts come all the same.",
+            "default": false,
+            "x-ui": {
+              "label": {
+                "en": "Only when something is wrong",
+                "es": "Solo cuando algo va mal",
+                "de": "Nur, wenn etwas nicht stimmt",
+                "zh-Hans": "仅在出问题时显示",
+                "zh-Hant": "僅在出問題時顯示"
+              },
+              "help": {
+                "en": "On battery, battery low or to replace, overload, no contact. The alerts come all the same.",
+                "es": "Con batería, batería baja o que cambiar, sobrecarga, sin contacto. Los avisos llegan igual.",
+                "de": "Batteriebetrieb, Akku schwach oder zu tauschen, Überlast, keine Verbindung. Die Meldungen kommen trotzdem.",
+                "zh-Hans": "电池供电、电量低或需更换电池、过载、无法联系。提醒照常发出。",
+                "zh-Hant": "電池供電、電量低或需更換電池、過載、無法聯絡。提醒照常發出。"
+              }
+            },
+            "type": "boolean"
+          }
+        }
+      },
+      "screenshot": "docs/status.png",
+      "animated": false,
+      "urgent": true
+    },
+    {
+      "type": "ups/power",
+      "name": {
+        "en": "UPS load",
+        "es": "Consumo del SAI",
+        "de": "USV-Last",
+        "zh-Hans": "UPS 负载",
+        "zh-Hant": "UPS 負載"
+      },
+      "description": {
+        "en": "What your UPS carries: the watts (or its load) big, the load of the last hour as a line, the mains voltage and the last power cut. From NUT or apcupsd.",
+        "es": "Lo que lleva tu SAI: los vatios (o su carga) en grande, la carga de la última hora como una línea, la tensión de red y el último corte de luz. Desde NUT o apcupsd.",
+        "de": "Was deine USV trägt: die Watt (oder ihre Last) groß, die Last der letzten Stunde als Linie, die Netzspannung und der letzte Stromausfall. Über NUT oder apcupsd.",
+        "zh-Hans": "UPS 的负载：以大字显示功率（或负载百分比），最近一小时的负载曲线、市电电压以及上次停电。数据来自 NUT 或 apcupsd。",
+        "zh-Hant": "UPS 的負載：以大字顯示功率（或負載百分比），最近一小時的負載曲線、市電電壓以及上次停電。資料來自 NUT 或 apcupsd。"
+      },
+      "icon": "plug-zap",
+      "category": "system",
+      "tags": [
+        "ups",
+        "sai",
+        "power",
+        "watts",
+        "load",
+        "nut",
+        "apcupsd",
+        "homelab"
+      ],
+      "size": {
+        "min": {
+          "w": 160,
+          "h": 90
+        },
+        "preferred": {
+          "w": 320,
+          "h": 200
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "ups/state"
+      ],
+      "options": {
+        "default": {
+          "showHistory": true
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "showHistory": {
+            "title": "Show the last hour",
+            "description": "The load since the widget came on, up to an hour.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show the last hour",
+                "es": "Mostrar la última hora",
+                "de": "Letzte Stunde zeigen",
+                "zh-Hans": "显示最近一小时",
+                "zh-Hant": "顯示最近一小時"
+              },
+              "help": {
+                "en": "The load since the widget came on, up to an hour.",
+                "es": "La carga desde que el widget está puesto, hasta una hora.",
+                "de": "Die Last, seit das Widget läuft, bis zu einer Stunde.",
+                "zh-Hans": "小组件开启以来的负载，最多一小时。",
+                "zh-Hant": "小工具開啟以來的負載，最多一小時。"
+              }
+            },
+            "type": "boolean"
+          }
+        }
+      },
+      "screenshot": "docs/power.png",
+      "animated": false,
+      "urgent": false
+    }
+  ],
+  "sources": [
+    {
+      "type": "ups/state",
+      "name": {
+        "en": "UPS",
+        "es": "SAI",
+        "de": "USV",
+        "zh-Hans": "UPS",
+        "zh-Hant": "UPS"
+      },
+      "description": {
+        "en": "A UPS, from NUT (upsd) or apcupsd, on this computer or another: on mains or on battery, charge, time left, load. Asked every 15 s while a widget shows it. One profile per UPS. Its alerts say when the power goes, when the battery runs low and when the power is back; turn on “Watch for alerts without a widget” to have them with no widget on any page.",
+        "es": "Un SAI, desde NUT (upsd) o apcupsd, en este equipo o en otro: con red o con batería, carga, autonomía, consumo. Se pregunta cada 15 s mientras un widget lo muestra. Un perfil por SAI. Sus avisos dicen cuándo se va la luz, cuándo se acaba la batería y cuándo vuelve la luz; enciende «Vigilar avisos sin widget» para tenerlos sin ningún widget en ninguna página.",
+        "de": "Eine USV, über NUT (upsd) oder apcupsd, auf diesem oder einem anderen Rechner: Netz- oder Batteriebetrieb, Ladung, Restlaufzeit, Last. Alle 15 s abgefragt, solange ein Widget sie zeigt. Ein Profil pro USV. Ihre Meldungen sagen, wann der Strom ausfällt, der Akku zur Neige geht und der Strom zurück ist; schalte „Ohne Widget auf Alarme achten“ ein, um sie ohne Widget auf einer Seite zu bekommen.",
+        "zh-Hans": "一台 UPS，来自 NUT（upsd）或 apcupsd，本机或其他电脑：市电或电池供电、电量、剩余时间、负载。有小组件显示时每 15 秒询问一次。每台 UPS 一个配置。停电、电量将尽和恢复供电时会发出提醒；打开“无需小组件也监看警报”，即使没有任何页面放置小组件也能收到。",
+        "zh-Hant": "一台 UPS，來自 NUT（upsd）或 apcupsd，本機或其他電腦：市電或電池供電、電量、剩餘時間、負載。有小工具顯示時每 15 秒詢問一次。每台 UPS 一個設定檔。停電、電量將盡和恢復供電時會發出提醒；開啟「無需小工具也監看警報」，即使沒有任何頁面放置小工具也能收到。"
+      },
+      "polled": true,
+      "intervalMs": 15000,
+      "profiles": true,
+      "options": {
+        "default": {
+          "protocol": "nut",
+          "host": "localhost",
+          "port": 0,
+          "ups": ""
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "title": "Read from",
+            "default": "nut",
+            "x-ui": {
+              "label": {
+                "en": "Read from",
+                "es": "Leer de",
+                "de": "Lesen von",
+                "zh-Hans": "读取自",
+                "zh-Hant": "讀取自"
+              },
+              "labels": {
+                "nut": {
+                  "en": "NUT (Network UPS Tools, upsd)",
+                  "es": "NUT (Network UPS Tools, upsd)",
+                  "de": "NUT (Network UPS Tools, upsd)",
+                  "zh-Hans": "NUT（Network UPS Tools，upsd）",
+                  "zh-Hant": "NUT（Network UPS Tools，upsd）"
+                },
+                "apcupsd": {
+                  "en": "apcupsd (APC)",
+                  "es": "apcupsd (APC)",
+                  "de": "apcupsd (APC)",
+                  "zh-Hans": "apcupsd（APC）",
+                  "zh-Hant": "apcupsd（APC）"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "nut",
+              "apcupsd"
+            ]
+          },
+          "host": {
+            "title": "Server",
+            "description": "The computer the UPS is plugged into, where upsd or apcupsd runs: localhost if it is this one; otherwise its name or address (nas.local, 192.168.1.10). It must let this computer in (LISTEN in upsd.conf, NISIP in apcupsd.conf).",
+            "default": "localhost",
+            "x-ui": {
+              "label": {
+                "en": "Server",
+                "es": "Servidor",
+                "de": "Server",
+                "zh-Hans": "服务器",
+                "zh-Hant": "伺服器"
+              },
+              "help": {
+                "en": "The computer the UPS is plugged into, where upsd or apcupsd runs: localhost if it is this one; otherwise its name or address (nas.local, 192.168.1.10). It must let this computer in (LISTEN in upsd.conf, NISIP in apcupsd.conf).",
+                "es": "El equipo al que va enchufado el SAI, donde corre upsd o apcupsd: localhost si es este; si no, su nombre o dirección (nas.local, 192.168.1.10). Tiene que dejar entrar a este equipo (LISTEN en upsd.conf, NISIP en apcupsd.conf).",
+                "de": "Der Rechner, an dem die USV hängt und upsd oder apcupsd läuft: localhost, wenn es dieser ist; sonst sein Name oder seine Adresse (nas.local, 192.168.1.10). Er muss diesen Rechner hereinlassen (LISTEN in upsd.conf, NISIP in apcupsd.conf).",
+                "zh-Hans": "UPS 所连接、运行 upsd 或 apcupsd 的电脑：若是本机填 localhost；否则填它的名称或地址（nas.local、192.168.1.10）。它必须允许本机连接（upsd.conf 中的 LISTEN，apcupsd.conf 中的 NISIP）。",
+                "zh-Hant": "UPS 所連接、執行 upsd 或 apcupsd 的電腦：若是本機填 localhost；否則填它的名稱或位址（nas.local、192.168.1.10）。它必須允許本機連線（upsd.conf 中的 LISTEN，apcupsd.conf 中的 NISIP）。"
+              },
+              "placeholder": "localhost"
+            },
+            "x-risk": "network",
+            "type": "string",
+            "maxLength": 253
+          },
+          "port": {
+            "title": "Port",
+            "description": "0: the usual one (3493 for NUT, 3551 for apcupsd).",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Port",
+                "es": "Puerto",
+                "de": "Port",
+                "zh-Hans": "端口",
+                "zh-Hant": "連接埠"
+              },
+              "help": {
+                "en": "0: the usual one (3493 for NUT, 3551 for apcupsd).",
+                "es": "0: el de siempre (3493 para NUT, 3551 para apcupsd).",
+                "de": "0: der übliche (3493 für NUT, 3551 für apcupsd).",
+                "zh-Hans": "0：默认端口（NUT 为 3493，apcupsd 为 3551）。",
+                "zh-Hant": "0：預設連接埠（NUT 為 3493，apcupsd 為 3551）。"
+              },
+              "advanced": true
+            },
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "ups": {
+            "title": "UPS (NUT)",
+            "description": "Its name in upsd, as `upsc -l` lists it. Empty: the first one.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "UPS (NUT)",
+                "es": "SAI (NUT)",
+                "de": "USV (NUT)",
+                "zh-Hans": "UPS（NUT）",
+                "zh-Hant": "UPS（NUT）"
+              },
+              "help": {
+                "en": "Its name in upsd, as `upsc -l` lists it. Empty: the first one.",
+                "es": "Su nombre en upsd, como lo lista `upsc -l`. Vacío: el primero.",
+                "de": "Ihr Name in upsd, wie `upsc -l` ihn auflistet. Leer: die erste.",
+                "zh-Hans": "它在 upsd 中的名称（`upsc -l` 列出的）。留空：第一个。",
+                "zh-Hant": "它在 upsd 中的名稱（`upsc -l` 列出的）。留空：第一個。"
+              },
+              "choices": {
+                "source": "ups/state",
+                "list": "ups"
+              }
+            },
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      }
+    }
+  ],
+  "interludes": [],
+  "templates": [],
+  "support": {
+    "issues": "https://github.com/kiosko-lcd/kiosko-plugin-ups/issues",
+    "docs": "https://github.com/kiosko-lcd/kiosko-plugin-ups#readme"
+  },
+  "resources": {
+    "memoryMb": 30,
+    "cpu": "low"
+  }
+}
