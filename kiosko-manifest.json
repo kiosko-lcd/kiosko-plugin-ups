@@ -22,7 +22,7 @@
   "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-ups#readme",
   "repository": "https://github.com/kiosko-lcd/kiosko-plugin-ups",
   "icon": "battery-charging",
-  "sdk": "^0.2.0",
+  "sdk": "^0.2.12",
   "platforms": [
     "linux",
     "darwin",

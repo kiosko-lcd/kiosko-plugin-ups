@@ -48,7 +48,7 @@ With a widget of the plugin on a screen, the UPS is asked every 15 seconds. To h
 
 | Alert | When | Level |
 |---|---|---|
-| Power cut | The UPS goes on battery. With the charge and the time left. | warning, with a chime |
+| Power cut | The UPS is on battery at two reads in a row (15 s), dated from the first. With the charge and the time left. Not for a self-test or a calibration (NUT's `CAL` and `ups.test.result`, apcupsd's `CAL`, `SELFTEST IP` or a transfer for a self-test): the widget says "Testing its battery" and nothing is kept. | warning, with a chime |
 | UPS battery low | The battery is low (or the server is shutting things down). | critical, with a chime |
 | Power is back | The power returns after a cut. With how long it was out. Five minutes. | info |
 | UPS overloaded | More load than it can carry. | warning |
@@ -57,13 +57,13 @@ With a widget of the plugin on a screen, the UPS is asked every 15 seconds. To h
 ## What it does on your machine
 
 - **Network**: only the server you name (often `localhost`), on its UPS port, while a widget shows it or with the alerts switch on: one short conversation every 15 seconds (you can set it in Settings → Data sources, not under 5 seconds). Every widget showing the same UPS shares that one read. Nothing goes to the internet.
-- **Files**: the power cuts it has seen (up to 20, start and end), in its own data folder, written only when a cut begins or ends, so a restart in the middle of a cut does not lose it. The load of the last hour stays in memory only.
+- **Files**: the power cuts it has seen (up to 20, start and end), in its own data folder, written when a cut begins or ends and once a minute during one (its last read on battery), so a restart in the middle of a cut does not lose it, and a cut whose reads stopped (Kiosko off, the screens asleep) ends at its last read on battery, not when reading starts again. A broken file is a fresh start. The load of the last hour stays in memory only, a sample each time it changes; a UPS not read for a day is forgotten.
 
 ## Widgets
 
 ### UPS — `ups/status`
 
-The UPS at a glance. **On mains**: a battery with its charge, how long it would last at the present load, and the load. **On battery**: the time left, big, in amber (red when low), the charge, since when, and a bar that empties. It also says when the battery should be replaced, an overload, the bypass, and when the server has lost the UPS. It repaints every minute only while on battery.
+The UPS at a glance. **On mains**: a battery with its charge, how long it would last at the present load, and the load. **On battery**: the time left, big, in amber (red when low), the charge, since when, and a bar that empties. It also says when the battery should be replaced, an overload, the bypass, and when the server has lost the UPS. It is painted again only when what it shows changes (the figures are rounded as shown), and every minute while on battery.
 
 | Option | |
 |---|---|
@@ -78,7 +78,7 @@ What the UPS carries: the watts big (measured, or its share of the UPS's nominal
 
 | Option | |
 |---|---|
-| Show the last hour | The load since the widget came on, up to an hour. On by default. |
+| Show the last hour | The load since the widget came on, up to an hour, in steps (each value holds until the next). On by default: then it is painted every minute, as the hour moves on; off, only when the figures change. |
 
 ![On a 1920×462 bar](docs/power-bar.png) ![On a Kindle page, in the e-ink theme](docs/power-kindle.png)
 

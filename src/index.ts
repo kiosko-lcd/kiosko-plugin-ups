@@ -31,7 +31,7 @@ export default definePlugin({
   homepage: 'https://github.com/kiosko-lcd/kiosko-plugin-ups#readme',
   repository: 'https://github.com/kiosko-lcd/kiosko-plugin-ups',
   icon: 'battery-charging',
-  sdk: '^0.2.0',
+  sdk: '^0.2.12',
   platforms: ['linux', 'darwin', 'win32'],
   languages: LANGUAGES,
   // The server the user names (upsd or apcupsd, often localhost): nothing else.
