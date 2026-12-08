@@ -5,6 +5,7 @@ export const W = {
   onMains: L('On mains', 'Con red', 'Netzbetrieb', '市电供电', '市電供電'),
   charging: L('Charging', 'Cargando', 'Lädt', '正在充电', '正在充電'),
   onBattery: L('On battery', 'Con batería', 'Batteriebetrieb', '电池供电', '電池供電'),
+  testing: L('Testing its battery', 'Probando la batería', 'Akkutest', '正在测试电池', '正在測試電池'),
   lowBattery: L('Battery low', 'Batería baja', 'Akku schwach', '电量低', '電量低'),
   shuttingDown: L('Shutting down', 'Apagando', 'Fährt herunter', '正在关机', '正在關機'),
   noContact: L('No contact', 'Sin contacto', 'Keine Verbindung', '无法联系', '無法聯絡'),

@@ -29,9 +29,12 @@ export interface Sample {
   charge?: number;
 }
 
+/**
+ * What the widgets get. No time of reading, and the figures rounded as they
+ * are shown: a read that finds the UPS as it was gives the same data, and
+ * nothing is painted again.
+ */
 export interface UpsData extends UpsState {
-  /** When it was read. */
-  at: number;
   protocol: 'nut' | 'apcupsd';
   /** NUT: the UPSs upsd serves. */
   served: NutUps[];
@@ -41,7 +44,11 @@ export interface UpsData extends UpsState {
   overloadSince?: number;
   /** The cuts seen, newest first (the one going on too). */
   outages: Outage[];
-  /** The load and charge at each read of the last hour, oldest first. */
+  /**
+   * The load and charge of the last hour, oldest first: a sample each time
+   * either changes (each holds until the next), and the one before the hour,
+   * where the line starts.
+   */
   history: Sample[];
 }
 
@@ -95,17 +102,52 @@ export type SourceOptions = typeof sourceOptions.default;
 /** What is kept between reads, and in the data folder across restarts. */
 interface Kept {
   since?: number;
+  /** During a cut, the last read on battery (on disk at most once a minute): where the cut ends if the reads stopped. */
+  seen?: number;
   outages: Outage[];
 }
 /** By UPS (profile, server and name): the history (in memory only) and the cuts (also on disk). */
-const memory = new Map<string, { history: Sample[]; overloadSince?: number; kept?: Kept; model?: string }>();
+interface Memory {
+  history: Sample[];
+  overloadSince?: number;
+  kept?: Kept;
+  model?: string;
+  /** The first of the reads on battery in a row, before a cut is believed. */
+  firstOnBattery?: number;
+  /** The last read, and the last time `seen` was written. */
+  readAt: number;
+  savedAt?: number;
+}
+const memory = new Map<string, Memory>();
+/** A UPS not read for a day is forgotten (a profile removed, a server renamed). */
+const FORGET_MS = 24 * 60 * 60_000;
 const FILE = 'outages.json';
+
+const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** What was kept for a UPS, if it makes sense: a broken or old file is a fresh start, never an error at every read. */
+function keptOf(v: unknown): Kept | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const k = v as Record<string, unknown>;
+  const outages = (Array.isArray(k.outages) ? k.outages : [])
+    .filter((x): x is Outage => !!x && typeof x === 'object' && isTime((x as Outage).from) && ((x as Outage).to === undefined || isTime((x as Outage).to)))
+    .map((x) => ({ from: x.from, ...(x.to !== undefined ? { to: x.to } : {}) }))
+    .slice(0, MAX_OUTAGES);
+  const since = isTime(k.since) && outages.some((x) => x.from === k.since && x.to === undefined) ? k.since : undefined;
+  return { ...(since !== undefined ? { since } : {}), ...(since !== undefined && isTime(k.seen) ? { seen: k.seen } : {}), outages };
+}
 
 function loadKept(dir: string): Record<string, Kept> {
   if (!dir) return {};
   try {
-    const v = JSON.parse(readFileSync(join(dir, FILE), 'utf8')) as Record<string, Kept>;
-    return v && typeof v === 'object' ? v : {};
+    const v = JSON.parse(readFileSync(join(dir, FILE), 'utf8')) as unknown;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    const out: Record<string, Kept> = {};
+    for (const [key, k] of Object.entries(v)) {
+      const ok = keptOf(k);
+      if (ok) out[key] = ok;
+    }
+    return out;
   } catch {
     return {};
   }
@@ -130,7 +172,28 @@ export interface ReadDeps {
   dataDir: string;
   profile?: string;
   timeoutMs: number;
+  /** How often it is read: a cut is closed at its last read on battery after a gap of three. */
+  intervalMs?: number;
   signal?: AbortSignal;
+}
+
+/** Rounded as shown: whole volts, watts and percents; the time left to the minute (to the second under two). */
+function shownFigures(s: UpsState): UpsState {
+  const r = (n: number | undefined, step = 1) => (n === undefined ? undefined : Math.round(n / step) * step);
+  const out = { ...s, load: r(s.load), charge: r(s.charge), watts: r(s.watts), inputV: r(s.inputV), outputV: r(s.outputV), runtimeS: s.runtimeS !== undefined && s.runtimeS >= 120 ? r(s.runtimeS, 60) : s.runtimeS };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as unknown as UpsState;
+}
+
+/** The history with this read: a new sample only when the load or the charge changed; the hour, and the sample before it. */
+function withSample(history: Sample[], now: number, s: UpsState): Sample[] {
+  const start = now - HISTORY_MS;
+  let h = history;
+  const first = h.findIndex((x) => x.t > start);
+  const keepFrom = first === -1 ? h.length - 1 : first - 1;
+  if (keepFrom > 0) h = h.slice(keepFrom);
+  const last = h.at(-1);
+  if (last && last.load === s.load && last.charge === s.charge) return h;
+  return [...h, { t: now, ...(s.load !== undefined ? { load: s.load } : {}), ...(s.charge !== undefined ? { charge: s.charge } : {}) }].slice(-MAX_SAMPLES);
 }
 
 /** The address asked, from the options. */
@@ -161,9 +224,12 @@ export async function readUps(o: SourceOptions, d: ReadDeps): Promise<UpsData> {
       state = { ...fromNut(o.ups.trim() || '', {}), lost: true };
     }
   }
+  state = shownFigures(state);
   const key = `${d.profile ?? ''}|${o.protocol}|${host}|${port}|${o.ups.trim()}`;
+  for (const [k, v] of memory) if (d.now - v.readAt > FORGET_MS) memory.delete(k);
   let m = memory.get(key);
-  if (!m) memory.set(key, (m = { history: [] }));
+  if (!m) memory.set(key, (m = { history: [], readAt: d.now }));
+  m.readAt = d.now;
   m.kept ??= loadKept(d.dataDir)[key] ?? { outages: [] };
   const kept = m.kept;
   // Out of contact the server forgets the model too: the last one known still names it.
@@ -171,24 +237,44 @@ export async function readUps(o: SourceOptions, d: ReadDeps): Promise<UpsData> {
   else if (m.model) state = { ...state, model: m.model };
   // A cut begins and ends (while out of contact, nothing is known: as it was).
   if (!state.lost) {
-    if (state.onBattery && kept.since === undefined) {
-      const from = d.now - (onBatteryS ?? 0) * 1000;
-      kept.since = from;
-      kept.outages = [{ from }, ...kept.outages].slice(0, MAX_OUTAGES);
-      saveKept(d.dataDir, key, kept);
-    } else if (!state.onBattery && kept.since !== undefined) {
-      const open = kept.outages.find((x) => x.from === kept.since);
-      if (open) open.to = d.now;
-      delete kept.since;
-      saveKept(d.dataDir, key, kept);
+    // A self-test or a calibration runs on battery on purpose: not a cut (unless one was going on).
+    const out = state.onBattery && (!state.testing || kept.since !== undefined);
+    if (out && kept.since === undefined) {
+      // A cut is believed at the second read on battery in a row: a self-test the server didn't flag lasts seconds.
+      if (m.firstOnBattery === undefined) m.firstOnBattery = d.now - (onBatteryS ?? 0) * 1000;
+      else {
+        const from = m.firstOnBattery;
+        delete m.firstOnBattery;
+        kept.since = from;
+        kept.seen = d.now;
+        kept.outages = [{ from }, ...kept.outages].slice(0, MAX_OUTAGES);
+        saveKept(d.dataDir, key, kept);
+        m.savedAt = d.now;
+      }
+    } else if (out) {
+      kept.seen = d.now;
+      if (d.now - (m.savedAt ?? 0) >= 60_000) {
+        saveKept(d.dataDir, key, kept);
+        m.savedAt = d.now;
+      }
+    } else {
+      delete m.firstOnBattery;
+      if (kept.since !== undefined) {
+        const open = kept.outages.find((x) => x.from === kept.since);
+        // Not read for a while (Kiosko stopped, the screens asleep): it ended after its last read on battery, not now.
+        const gap = Math.max(60_000, 3 * (d.intervalMs ?? 15_000));
+        if (open) open.to = kept.seen !== undefined && d.now - kept.seen > gap ? kept.seen : d.now;
+        delete kept.since;
+        delete kept.seen;
+        saveKept(d.dataDir, key, kept);
+      }
     }
     if (state.overload) m.overloadSince ??= d.now;
     else delete m.overloadSince;
-    m.history = [...m.history.filter((x) => x.t > d.now - HISTORY_MS), { t: d.now, ...(state.load !== undefined ? { load: state.load } : {}), ...(state.charge !== undefined ? { charge: state.charge } : {}) }].slice(-MAX_SAMPLES);
+    m.history = withSample(m.history, d.now, state);
   }
   return {
     ...state,
-    at: d.now,
     protocol: o.protocol,
     served,
     ...(kept.since !== undefined ? { since: kept.since } : {}),
@@ -200,14 +286,22 @@ export async function readUps(o: SourceOptions, d: ReadDeps): Promise<UpsData> {
 
 /** Forgets what was kept in memory (tests). */
 export const forget = () => memory.clear();
+/** How many UPSs are remembered (tests). */
+export const remembered = () => memory.size;
 
 /**
  * Which UPS, for the alerts' ids: Kiosko keeps one list of alerts for all
- * the source's profiles, so two UPSs must not share an id.
+ * the source's profiles, so two UPSs must not share an id. At most 64
+ * characters (an id is at most 120): a long one is cut and keeps a hash of
+ * the whole.
  */
 export function upsKey(o: Pick<SourceOptions, 'protocol' | 'host' | 'port' | 'ups'>): string {
   const { host, port } = addressOf(o);
-  return [host, port, o.ups.trim()].filter(Boolean).join('-').replace(/[^\w.-]+/g, '-');
+  const key = [host, port, o.ups.trim()].filter(Boolean).join('-').replace(/[^\w.-]+/g, '-');
+  if (key.length <= 64) return key;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193);
+  return `${key.slice(0, 55)}-${(h >>> 0).toString(16).padStart(8, '0')}`;
 }
 
 /** The alerts of a UPS: on battery (or low), overloaded, the battery to replace, and the power back. */
@@ -257,7 +351,7 @@ export const stateSource = defineSource({
   intervalMs: 15_000,
   minIntervalMs: 5_000,
   timeoutMs: 10_000,
-  read: (ctx) => readUps(ctx.options, { now: ctx.now, dataDir: ctx.dataDir, ...(ctx.profile ? { profile: ctx.profile } : {}), timeoutMs: ctx.timeoutMs, signal: ctx.signal }),
+  read: (ctx) => readUps(ctx.options, { now: ctx.now, dataDir: ctx.dataDir, ...(ctx.profile ? { profile: ctx.profile } : {}), timeoutMs: ctx.timeoutMs, intervalMs: ctx.intervalMs, signal: ctx.signal }),
   alerts: ({ data, now, options }) => upsAlerts(data, now, upsKey(options)),
   demo: ({ now }) => demoState(now),
   choices: {

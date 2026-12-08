@@ -96,5 +96,8 @@ test('repainted every minute only on battery, when the time left changes', () =>
   const redraw = status.redraw as (c: { sources: Record<string, unknown> }) => string;
   assert.equal(redraw({ sources: { [STATE]: states.battery } }), 'minute');
   assert.equal(redraw({ sources: { [STATE]: states.mains } }), 'never');
-  assert.equal(power.redraw, 'never');
+  // The load widget: once a minute while it draws the hour (it moves on), otherwise only when the figures change.
+  const powerRedraw = power.redraw as (c: { options: Record<string, unknown> }) => string;
+  assert.equal(powerRedraw({ options: { showHistory: true } }), 'minute');
+  assert.equal(powerRedraw({ options: { showHistory: false } }), 'never');
 });

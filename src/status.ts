@@ -12,8 +12,14 @@ export interface UpsState {
   model?: string;
   /** On mains power. */
   online: boolean;
-  /** On battery: the power is out. */
+  /** On battery: the power is out (or the UPS is testing its battery: see `testing`). */
   onBattery: boolean;
+  /**
+   * A self-test or a calibration under way (NUT's CAL and `ups.test.result`,
+   * apcupsd's CAL, SELFTEST IP or a transfer for a self-test): on battery on
+   * purpose, with the power there. Not a power cut.
+   */
+  testing: boolean;
   /** The battery is low: the UPS (or the server) will shut down soon. */
   lowBattery: boolean;
   /** The battery is charging. */
@@ -80,6 +86,7 @@ export function fromNut(name: string, vars: Record<string, string>): UpsState {
     model: [mfr, model].filter(Boolean).join(' ').trim() || undefined,
     online: flags.has('OL') && !onBattery,
     onBattery,
+    testing: flags.has('CAL') || /in progress/i.test(vars['ups.test.result'] ?? ''),
     lowBattery: flags.has('LB'),
     charging: flags.has('CHRG'),
     replaceBattery: flags.has('RB'),
@@ -111,11 +118,14 @@ export function fromApcupsd(f: Record<string, string>): UpsState {
   const minutes = num(f.TIMELEFT);
   const onBattery = has('ONBATT') || (status.includes('SHUTTING DOWN') && (num(f.TONBATT) ?? 0) > 0);
   const lost = has('COMMLOST');
+  // LASTXFER is the reason of the last transfer to battery: on battery for a self-test, it says so.
+  const testing = has('CAL') || /^IP\b/i.test(f.SELFTEST ?? '') || (onBattery && /self[ -]?test/i.test(f.LASTXFER ?? ''));
   return defined({
     name: f.UPSNAME ?? '',
     model: f.MODEL || undefined,
     online: has('ONLINE') && !onBattery,
     onBattery,
+    testing,
     lowBattery: has('LOWBATT') || status.includes('SHUTTING DOWN'),
     // apcupsd doesn't say "charging": on mains with the battery not full.
     charging: has('ONLINE') && (num(f.BCHARGE) ?? 100) < 99,
@@ -134,5 +144,5 @@ export function fromApcupsd(f: Record<string, string>): UpsState {
   });
 }
 
-/** Whether anything needs saying: off mains, low, to replace, overloaded, unprotected, out of contact. */
-export const troubled = (s: UpsState) => s.onBattery || s.lowBattery || s.replaceBattery || s.overload || s.unprotected || s.shuttingDown || s.lost;
+/** Whether anything needs saying: off mains (not for a test), low, to replace, overloaded, unprotected, out of contact. */
+export const troubled = (s: UpsState) => (s.onBattery && !s.testing) || s.lowBattery || s.replaceBattery || s.overload || s.unprotected || s.shuttingDown || s.lost;

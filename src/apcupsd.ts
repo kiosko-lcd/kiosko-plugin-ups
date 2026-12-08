@@ -60,7 +60,12 @@ export function readApcupsd(o: Ask): Promise<Record<string, string>> {
       o.signal?.removeEventListener('abort', onAbort);
       socket.destroy();
       if (err) reject(err);
-      else resolve(parseStatus(lines));
+      else {
+        const f = parseStatus(lines);
+        // A connection cut halfway (or something else on the port): without STATUS nothing is known, not "on mains".
+        if (f.STATUS === undefined) reject(new Error(`${o.host}:${o.port}: apcupsd's answer has no STATUS (cut short?)`));
+        else resolve(f);
+      }
     };
     const timer = setTimeout(() => finish(new Error(`no answer from ${o.host}:${o.port} in ${Math.round(o.timeoutMs / 1000)} s`)), o.timeoutMs);
     const onAbort = () => finish(new Error('aborted'));
@@ -76,6 +81,7 @@ export function readApcupsd(o: Ask): Promise<Record<string, string>> {
       if (r.end) finish();
     });
     socket.on('error', (err) => finish(err));
+    // Closed before the empty record that ends the answer: only what came, and only if it says the state.
     socket.on('close', () => finish(lines.length ? undefined : new Error(`${o.host}:${o.port} closed the connection`)));
   });
 }

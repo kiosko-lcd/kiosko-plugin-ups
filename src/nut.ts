@@ -167,10 +167,28 @@ export async function readNut(o: Ask, ups: string): Promise<NutRead> {
     const all = parseListUps(list!);
     return { list: all, ups: all.find((u) => u.name === want) ?? { name: want, description: '' }, vars: parseListVar(vars!, want) };
   }
+  // The first UPS: its name known from the last read, one round trip too (two only the first time or if it changed).
+  const server = `${o.host}:${o.port}`;
+  const guess = firstUps.get(server);
+  if (guess) {
+    try {
+      const [list, vars] = await converse(o, ['LIST UPS', `LIST VAR ${guess}`]);
+      const all = parseListUps(list!);
+      if (all[0]?.name === guess) return { list: all, ups: all[0], vars: parseListVar(vars!, guess) };
+    } catch (err) {
+      if (!(err instanceof NutError) || err.code !== 'UNKNOWN-UPS') throw err;
+    }
+    firstUps.delete(server);
+  }
   const [list] = await converse(o, ['LIST UPS']);
   const all = parseListUps(list!);
   const first = all[0];
   if (!first) throw new Error('upsd serves no UPS');
   const [vars] = await converse(o, [`LIST VAR ${first.name}`]);
+  firstUps.set(server, first.name);
+  while (firstUps.size > 32) firstUps.delete(firstUps.keys().next().value!);
   return { list: all, ups: first, vars: parseListVar(vars!, first.name) };
 }
+
+/** By server: the name of its first UPS, as last read (for a profile with no UPS name). */
+const firstUps = new Map<string, string>();

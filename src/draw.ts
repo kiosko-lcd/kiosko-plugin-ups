@@ -116,15 +116,22 @@ export function drawBar(g: Graphics, ctx: Ctx, b: Box, part: number, color: stri
 }
 
 /**
- * The load of the last hour as a filled line, from 0 at the foot to a top
- * a little over its highest (at least 20 %). Nothing with fewer than two
- * samples.
+ * The load of the last hour as a filled line of steps (a sample holds until
+ * the next, the last until now), from 0 at the foot to a top a little over
+ * its highest (at least 20 %). Nothing without a second of samples.
  */
 export function drawSparkline(g: Graphics, ctx: Ctx, b: Box, samples: Sample[], now: number, spanMs: number, color: string): void {
-  const pts = samples.filter((s) => s.load !== undefined && s.t >= now - spanMs && s.t <= now);
-  if (pts.length < 2 || b.w < 8 || b.h < 8) return;
+  const start = now - spanMs;
+  const all = samples.filter((s) => s.load !== undefined && s.t <= now);
+  // The last sample before the hour holds at its start: the line begins there.
+  const before = all.filter((s) => s.t <= start).at(-1);
+  const pts = [...(before ? [{ ...before, t: start }] : []), ...all.filter((s) => s.t > start)];
+  if (!pts.length || b.w < 8 || b.h < 8) return;
+  // Each value holds until the next: the line ends now, at the last one.
+  const end = { ...pts.at(-1)!, t: now };
+  if (end.t - pts[0]!.t < 1_000) return;
   // Until there is an hour, what there is fills the width (five minutes at least), not a sliver at the right.
-  const from = Math.max(now - spanMs, Math.min(pts[0]!.t, now - 5 * 60_000));
+  const from = Math.max(start, Math.min(pts[0]!.t, now - 5 * 60_000));
   const span = now - from;
   const lw = Math.max(1.5, b.h * 0.025);
   // The line's own width stays inside the box.
@@ -132,18 +139,27 @@ export function drawSparkline(g: Graphics, ctx: Ctx, b: Box, samples: Sample[], 
   const top = Math.max(20, Math.ceil(Math.max(...pts.map((s) => s.load!)) * 1.2));
   const x = (t: number) => inner.x + ((t - from) / span) * inner.w;
   const y = (v: number) => inner.y + inner.h - (Math.min(v, top) / top) * inner.h;
+  // Steps: across at the old value, then up or down to the new one.
+  const path = (from: 'move' | 'line') => {
+    g[from === 'move' ? 'moveTo' : 'lineTo'](x(pts[0]!.t), y(pts[0]!.load!));
+    for (let i = 1; i < pts.length; i++) {
+      g.lineTo(x(pts[i]!.t), y(pts[i - 1]!.load!));
+      g.lineTo(x(pts[i]!.t), y(pts[i]!.load!));
+    }
+    g.lineTo(x(end.t), y(end.load!));
+  };
   g.save();
   g.beginPath();
   g.moveTo(x(pts[0]!.t), b.y + b.h);
-  for (const p of pts) g.lineTo(x(p.t), y(p.load!));
-  g.lineTo(x(pts.at(-1)!.t), b.y + b.h);
+  path('line');
+  g.lineTo(x(end.t), b.y + b.h);
   g.closePath();
   g.globalAlpha = 0.25;
   g.fillStyle = color;
   g.fill();
   g.globalAlpha = 1;
   g.beginPath();
-  pts.forEach((p, i) => (i ? g.lineTo(x(p.t), y(p.load!)) : g.moveTo(x(p.t), y(p.load!))));
+  path('move');
   g.strokeStyle = color;
   g.lineWidth = lw;
   g.lineJoin = 'round';

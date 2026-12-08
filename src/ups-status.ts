@@ -35,6 +35,8 @@ export function stateWord(s: UpsData, c: Ctx['theme']['colors']): { word: (typeo
   if (s.lost) return { word: W.noContact, color: c.inkDim };
   if (s.shuttingDown) return { word: W.shuttingDown, color: c.alert };
   if (s.onBattery && s.lowBattery) return { word: W.lowBattery, color: c.alert };
+  // A self-test or a calibration: on battery on purpose, with the power there.
+  if (s.onBattery && s.testing) return { word: W.testing, color: c.accent };
   if (s.onBattery) return { word: W.onBattery, color: c.warn };
   if (s.unprotected) return { word: W.unprotected, color: c.warn };
   if (s.charging) return { word: W.charging, color: c.accent };
@@ -61,7 +63,7 @@ function render(g: Graphics, ctx: Ctx): void {
   const loadText = s.load !== undefined ? fill(ctx.t(W.loadOf), { pct: pct(s.load) }) : '';
   if (s.onBattery) {
     // What matters now is the time left.
-    const tone = s.lowBattery || s.shuttingDown ? c.alert : c.warn;
+    const tone = s.lowBattery || s.shuttingDown ? c.alert : s.testing ? c.accent : c.warn;
     const big = s.runtimeS !== undefined ? time(s.runtimeS) : s.charge !== undefined ? pct(s.charge) : '—';
     drawBig(g, ctx, l.big, big, tone);
     // Since when, where there is room for it: a small tile keeps the charge whole rather than half of both.
@@ -100,7 +102,7 @@ export const status = defineWidget({
   },
   urgent: ({ sources }) => {
     const s = upsOf(sources);
-    return !!s && !s.lost && (s.onBattery || s.overload || s.shuttingDown);
+    return !!s && !s.lost && ((s.onBattery && !s.testing) || s.overload || s.shuttingDown);
   },
   idle: ({ sources }) => {
     const s = upsOf(sources);

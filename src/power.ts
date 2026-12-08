@@ -54,7 +54,7 @@ function render(g: Graphics, ctx: Ctx): void {
     drawHead(g, ctx, { x: left.x, y: left.y, w: lw, h: headH }, ctx.t(W.load), right, tone);
     drawBig(g, ctx, { x: left.x, y: left.y + headH + gap, w: lw, h: box.h - headH - lineH - 2 * gap }, big, tone);
     drawLine(g, ctx, { x: left.x, y: box.y + box.h - lineH, w: lw, h: lineH }, input, '', { left: c.inkDim, right: c.inkDim });
-    drawSparkline(g, ctx, chart, s.history, s.at, HISTORY_MS, s.overload ? c.alert : c.accent);
+    drawSparkline(g, ctx, chart, s.history, ctx.now, HISTORY_MS, s.overload ? c.alert : c.accent);
     drawLine(g, ctx, { x: rx, y: box.y + box.h - lineH, w: chart.w, h: lineH }, '', cut, { left: c.inkDim, right: cutColor });
     return;
   }
@@ -63,7 +63,7 @@ function render(g: Graphics, ctx: Ctx): void {
   const sparkH = history && rest > 60 ? Math.round(rest * 0.42) : 0;
   const bigH = rest - sparkH - (sparkH ? gap : 0);
   drawBig(g, ctx, { x: box.x, y: box.y + headH + gap, w: box.w, h: bigH }, big, tone);
-  if (sparkH) drawSparkline(g, ctx, { x: box.x, y: box.y + headH + gap + bigH + gap, w: box.w, h: sparkH }, s.history, s.at, HISTORY_MS, s.overload ? c.alert : c.accent);
+  if (sparkH) drawSparkline(g, ctx, { x: box.x, y: box.y + headH + gap + bigH + gap, w: box.w, h: sparkH }, s.history, ctx.now, HISTORY_MS, s.overload ? c.alert : c.accent);
   drawLine(g, ctx, { x: box.x, y: box.y + box.h - lineH, w: box.w, h: lineH }, input, cut, { left: c.inkDim, right: cutColor });
 }
 
@@ -83,7 +83,8 @@ export const power = defineWidget({
   size: { min: { w: 160, h: 90 }, preferred: { w: 320, h: 200 } },
   options,
   sources: [STATE],
-  redraw: 'never',
+  // The hour moves on: once a minute while it is drawn; otherwise only when the figures change.
+  redraw: ({ options }) => ((options as Opts).showHistory ? 'minute' : 'never'),
   idle: ({ sources }) => {
     const s = upsOf(sources);
     return !!s && !troubled(s);
