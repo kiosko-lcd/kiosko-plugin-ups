@@ -1,3 +1,6 @@
+// The times on the tiles are local: the tests run on Madrid's clock, whatever the machine's.
+process.env.TZ = 'Europe/Madrid';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderWidget, widgetState } from '@kiosko/sdk/testing';
